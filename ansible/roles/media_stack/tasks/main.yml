@@ -46,8 +46,6 @@
 # --- adoption guard -------------------------------------------------------
 # Do not clobber a hand-written compose file. First run must be reviewed
 # with --check --diff and then applied with -e compose_adopt=true.
-# The guard is skipped in check mode: nothing is written there, and without
-# this the abort would hide the very diff the review step depends on.
 
 - name: Stat the existing compose file
   ansible.builtin.stat:
@@ -65,11 +63,11 @@
     msg: |
       {{ stack_dir }}/docker-compose.yml already exists and was not written by Ansible.
       Review the proposed file before applying it:
-        ansible-playbook site.yml --tags stack --check --diff
+        ansible-playbook arr.yml --tags stack --check --diff
       Confirm the volume sources match the running containers:
         docker inspect sonarr qbittorrent prowlarr
       Then re-run with:
-        ansible-playbook site.yml --tags stack -e compose_adopt=true
+        ansible-playbook arr.yml --tags stack -e compose_adopt=true
   when:
     - arr_compose.stat.exists
     - "'Ansible managed' not in (arr_compose_raw.content | b64decode)"

@@ -17,3 +17,12 @@ proxmox_firewall_guests:
       - { name: Prowlarr, proto: tcp, port: "{{ hostvars['containers'].prowlarr_port }}", source: "{{ proxmox_firewall_proxy_ip }}" }
       - { name: qBittorrent TCP peers, proto: tcp, port: 6881 }
       - { name: qBittorrent UDP peers, proto: udp, port: 6881 }
+
+proxmox_template_vmid: 9101
+proxmox_template_name: debian13-cloud
+proxmox_template_storage: local-lvm
+proxmox_template_bridge: vmbr0
+proxmox_template_image_url: https://cloud.debian.org/images/cloud/trixie/latest/debian-13-genericcloud-amd64.qcow2
+proxmox_template_checksum_url: https://cloud.debian.org/images/cloud/trixie/latest/SHA512SUMS
+proxmox_template_packages:
+  - qemu-guest-agent

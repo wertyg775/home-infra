@@ -1,34 +1,26 @@
-# Ansible playbook for homelab
+# Ansible config
 
-Configures homelab VMs over SSH from this workstation.
+This README contains documentation on VMs set up for my homelab.
 
 ## Configured VMs
 
-Host IP addresses, SSH users, and key paths are loaded from the repository root
-`.env` file (see `../.env.example` and `group_vars/all/env.yml`).
-
-| Inventory host | `.env` variable | Role |
-|---|---|---|
-| `pve1` | `PROXMOX_HOST` | Proxmox VE host |
-| `containers` | `ARR_HOST` | VM for hosting docker containers |
-| `vaultwarden` | `VAULTWARDEN_HOST` | Vaultwarden |
-| `proxy` | `NGINX_PROXY_HOST` | Nginx reverse proxy LXC |
-| `pihole` | `PIHOLE_HOST` | Pi-hole LXC |
+| Inventory host  | `.env` variable    | Role                             |
+| --------------- | -------------------- | -------------------------------- |
+| `pve1`        | `PROXMOX_HOST`     | Proxmox VE host                  |
+| `containers`  | `ARR_HOST`         | VM for hosting docker containers |
+| `vaultwarden` | `VAULTWARDEN_HOST` | Vaultwarden                      |
+| `proxy`       | `NGINX_PROXY_HOST` | Nginx reverse proxy LXC          |
+| `pihole`      | `PIHOLE_HOST`      | Pi-hole LXC                      |
 
 ## Roles (tasks)
 
 ### Media VM
-| Role | State |
-|---|---|
-| `common` | timezone, baseline packages, unattended upgrades, SSH hardening, optional UFW |
-| `docker` | Docker apt repo + key, engine/Compose packages, `/etc/docker/daemon.json`, docker group |
-| `media_stack` | `/srv/media` tree (and optional NFS mount), compose file, running containers |
 
-### Vaultwarden VM and Nginx proxy
-
-`vaultwarden.yml` runs [Vaultwarden](https://github.com/dani-garcia/vaultwarden)
-on the VM and configures the existing Nginx proxy to serve HTTPS. Vaultwarden
-uses SQLite and persistent data; the image version is pinned in role defaults.
+| Role            | State                                                                                     |
+| --------------- | ----------------------------------------------------------------------------------------- |
+| `common`      | timezone, baseline packages, unattended upgrades, SSH hardening, optional UFW             |
+| `docker`      | Docker apt repo + key, engine/Compose packages, `/etc/docker/daemon.json`, docker group |
+| `media_stack` | `/srv/media` tree (and optional NFS mount), compose file, running containers            |
 
 ## Prerequisites
 
@@ -45,45 +37,35 @@ sudo dnf install ansible-core
 ansible-galaxy collection install -r requirements.yml
 ```
 
-Configure VM with SSH key via cloud-init.
+## Run
 
-## Configure
-
-1. Copy `../.env.example` to `../.env` and set your host IPs, `HOMELAB_USER`,
+1. Copy `../.env.example` to `../.env` and set host IPs, `HOMELAB_USER`,
    SSH key paths, LAN CIDR, and CA paths.
-2. Load `.env` into your shell before running Ansible:
+2. From the `ansible` directory, load `.env` into your shell:
 
 ```bash
+cd ansible
 source ../scripts/env.sh
 ```
 
-## Run
+3. Run the playbooks in order (add `--check --diff` to dry-run any playbook):
 
 ```bash
-cd ~/homelab/ansible
+# One-time LXC bootstraps (fresh containers only)
+ansible-playbook bootstrap-pihole.yml
+ansible-playbook bootstrap-nginx.yml
 
-# 1. reachability
-ansible docker_hosts -m ping
+# Verify SSH reachability
+ansible all -m ping
 
-# 2. baseline + Docker (idempotent)
-ansible-playbook site.yml --tags common,docker --check --diff
-ansible-playbook site.yml --tags common,docker
-
-# 3. dry run: shows the compose diff (the adoption guard is skipped in
-#    check mode, so this works even before adopting)
-ansible-playbook site.yml --tags stack --check --diff
-
-# 4. apply. First run adopts the existing compose file (overwrites it with
-#    the rendered template, after which it is Ansible-managed):
-ansible-playbook site.yml --tags stack -e compose_adopt=true
-
-# 5. later runs:
-ansible-playbook site.yml
+# Configure services in dependency order
+ansible-playbook pihole.yml -e @pihole-secrets.yml --ask-vault-pass --ask-become-pass
+ansible-playbook arr.yml
+ansible-playbook nginx.yml --ask-become-pass
+ansible-playbook vaultwarden.yml --limit vaultwarden --ask-become-pass
+ansible-playbook vaultwarden.yml --limit proxy --ask-become-pass
+ansible-playbook proxmox-firewall.yml
 ```
-
-The adoption guard rewrites a `docker-compose.yml` that carries the
-`Ansible managed` marker. On the first run, review the diff and pass
-`compose_adopt=true` to mark your existing file as managed.
 
 ## Updating images
 
@@ -91,7 +73,7 @@ The adoption guard rewrites a `docker-compose.yml` that carries the
 To upgrade:
 
 ```bash
-ansible-playbook site.yml --tags stack -e compose_pull=always
+ansible-playbook arr.yml --tags stack -e compose_pull=always
 ```
 
 Pin a version in `group_vars` for a fixed release
@@ -254,4 +236,3 @@ Settings and query data live in `/etc/pihole`. The playbook applies the Vault
 password on each run; update it in Vault when changing the password. Back up
 the configuration before upgrading with `sudo pihole -up`. This setup does not
 enable Pi-hole's DHCP server.
-

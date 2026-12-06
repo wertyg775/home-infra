@@ -1,0 +1,146 @@
+---
+- name: Build Debian 13 cloud-init VM template on Proxmox
+  hosts: proxmox_hosts
+  gather_facts: false
+  become: false
+  vars:
+    proxmox_template_recreate: false
+    proxmox_template_work_dir: "/var/tmp/proxmox-template-{{ proxmox_template_vmid }}"
+    proxmox_template_image_file: "{{ proxmox_template_image_url | basename }}"
+    proxmox_template_image_path: "{{ proxmox_template_work_dir }}/{{ proxmox_template_image_file }}"
+
+  tasks:
+    - name: Check whether template VMID already exists
+      ansible.builtin.command: "qm config {{ proxmox_template_vmid }}"
+      register: template_config
+      failed_when: false
+      changed_when: false
+      check_mode: false
+
+    - name: Refuse to overwrite a non-template VM
+      ansible.builtin.assert:
+        that:
+          - "'template: 1' in template_config.stdout"
+        fail_msg: >-
+          VMID {{ proxmox_template_vmid }} already exists on {{ inventory_hostname }}
+          and is NOT marked as a template. Pick an unused VMID before continuing.
+      when:
+        - template_config.rc == 0
+        - proxmox_template_recreate | bool
+
+    - name: Skip build when template already exists
+      ansible.builtin.debug:
+        msg: >-
+          Template {{ proxmox_template_vmid }} ({{ proxmox_template_name }}) already exists.
+          Re-run with -e proxmox_template_recreate=true to rebuild it.
+      when:
+        - template_config.rc == 0
+        - not (proxmox_template_recreate | bool)
+
+    - name: Build and register the Proxmox VM template
+      when: template_config.rc != 0 or (proxmox_template_recreate | bool)
+      block:
+        - name: Ensure libguestfs-tools is installed on the Proxmox host
+          ansible.builtin.apt:
+            name: libguestfs-tools
+            state: present
+            update_cache: true
+            cache_valid_time: 3600
+
+        - name: Create temporary image working directory
+          ansible.builtin.file:
+            path: "{{ proxmox_template_work_dir }}"
+            state: directory
+            mode: "0700"
+
+        - name: Download and verify the Debian cloud image
+          ansible.builtin.get_url:
+            url: "{{ proxmox_template_image_url }}"
+            dest: "{{ proxmox_template_image_path }}"
+            checksum: "sha512:{{ proxmox_template_checksum_url }}"
+            mode: "0600"
+
+        - name: Bake packages and reset machine state in the cloud image
+          ansible.builtin.command:
+            argv:
+              - virt-customize
+              - -a
+              - "{{ proxmox_template_image_path }}"
+              - --install
+              - "{{ proxmox_template_packages | join(',') }}"
+              - --run-command
+              - systemctl enable qemu-guest-agent
+              - --run-command
+              - truncate -s 0 /etc/machine-id
+              - --run-command
+              - rm -f /var/lib/dbus/machine-id
+              - --run-command
+              - cloud-init clean --logs
+          changed_when: true
+
+        - name: Destroy existing template before recreating
+          ansible.builtin.command: "qm destroy {{ proxmox_template_vmid }} --purge"
+          when:
+            - template_config.rc == 0
+            - proxmox_template_recreate | bool
+          changed_when: true
+
+        - name: Create the base VM shell
+          ansible.builtin.command:
+            argv:
+              - qm
+              - create
+              - "{{ proxmox_template_vmid }}"
+              - --name
+              - "{{ proxmox_template_name }}"
+              - --memory
+              - "1024"
+              - --cores
+              - "1"
+              - --cpu
+              - host
+              - --ostype
+              - l26
+              - --net0
+              - "virtio,bridge={{ proxmox_template_bridge }}"
+              - --scsihw
+              - virtio-scsi-single
+              - --agent
+              - enabled=1
+              - --serial0
+              - socket
+              - --vga
+              - serial0
+          changed_when: true
+
+        - name: Import customized cloud disk into Proxmox storage
+          ansible.builtin.command:
+            argv:
+              - qm
+              - set
+              - "{{ proxmox_template_vmid }}"
+              - --scsi0
+              - "{{ proxmox_template_storage }}:0,import-from={{ proxmox_template_image_path }}"
+          changed_when: true
+
+        - name: Configure boot order and cloud-init drive
+          ansible.builtin.command:
+            argv:
+              - qm
+              - set
+              - "{{ proxmox_template_vmid }}"
+              - --boot
+              - order=scsi0
+              - --ide2
+              - "{{ proxmox_template_storage }}:cloudinit"
+          changed_when: true
+
+        - name: Convert VM to a Proxmox template
+          ansible.builtin.command: "qm template {{ proxmox_template_vmid }}"
+          changed_when: true
+
+      always:
+        - name: Remove temporary image working directory
+          ansible.builtin.file:
+            path: "{{ proxmox_template_work_dir }}"
+            state: absent
