@@ -39,4 +39,12 @@ export TF_VAR_vaultwarden_ssh_public_key_path="${VAULTWARDEN_SSH_KEY:+${VAULTWAR
 
 export TF_VAR_pihole_ip="${PIHOLE_HOST:-}"
 
+export TF_VAR_monitoring_ip="${MONITORING_HOST:-}"
+if [[ -n "${MONITORING_MAC:-}" ]]; then
+  export TF_VAR_monitoring_mac_address="${MONITORING_MAC}"
+else
+  unset TF_VAR_monitoring_mac_address
+fi
+export TF_VAR_monitoring_ssh_public_key_path="${MONITORING_SSH_KEY:+${MONITORING_SSH_KEY}.pub}"
+
 unset _homelab_root _homelab_env
