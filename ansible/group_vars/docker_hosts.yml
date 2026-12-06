@@ -39,3 +39,7 @@ compose_pull: missing
 
 # ---- firewall (off by default so you cannot lock yourself out) -----------
 manage_firewall: false
+
+# ---- journald (32G VM; container logs are capped separately in daemon.json)
+journald_system_max_use: 500M
+journald_max_retention: 1month

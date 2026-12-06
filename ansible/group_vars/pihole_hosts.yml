@@ -4,6 +4,9 @@ common_packages:
   - gnupg
   - unattended-upgrades
 
+journald_system_max_use: 100M
+journald_max_retention: 1month
+
 manage_firewall: true
 
 # Fixed LAN IP of the device allowed to reach the web dashboard (from .env).

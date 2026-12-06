@@ -16,3 +16,7 @@ vaultwarden_smtp_password: ""
 manage_firewall: false
 common_app_ports:
   - "{{ vaultwarden_backend_port }}"
+
+# ---- journald (9.7G VM; keep SSH/auth history longer) --------------------
+journald_system_max_use: 200M
+journald_max_retention: 3month
