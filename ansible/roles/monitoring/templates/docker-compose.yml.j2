@@ -16,7 +16,7 @@ services:
     ports:
       - {{ (prometheus_bind_address ~ ':' ~ prometheus_port ~ ':9090/tcp') | to_json }}
     volumes:
-      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./prometheus:/etc/prometheus:ro
       - ./prometheus-data:/prometheus
     restart: unless-stopped
 
