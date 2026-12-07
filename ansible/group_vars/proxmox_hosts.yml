@@ -17,6 +17,11 @@ proxmox_firewall_guests:
       - { name: Prowlarr, proto: tcp, port: "{{ hostvars['containers'].prowlarr_port }}", source: "{{ proxmox_firewall_proxy_ip }}" }
       - { name: qBittorrent TCP peers, proto: tcp, port: 6881 }
       - { name: qBittorrent UDP peers, proto: udp, port: 6881 }
+  - vmid: 105
+    name: monitoring
+    rules:
+      - { name: SSH, proto: tcp, port: 22, source: "{{ proxmox_firewall_admin_network }}" }
+      - { name: Grafana, proto: tcp, port: "{{ grafana_backend_port }}", source: "{{ proxmox_firewall_proxy_ip }}" }
 
 proxmox_template_vmid: 9101
 proxmox_template_name: debian13-cloud
