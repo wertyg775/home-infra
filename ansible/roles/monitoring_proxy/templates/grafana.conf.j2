@@ -1,0 +1,30 @@
+# {{ ansible_managed }}
+map $http_upgrade $grafana_connection_upgrade {
+    default upgrade;
+    ''      close;
+}
+
+server {
+    listen 80;
+    server_name {{ grafana_domain }};
+    return 301 https://$host{% if grafana_https_port | int != 443 %}:{{ grafana_https_port }}{% endif %}$request_uri;
+}
+
+server {
+    listen {{ grafana_https_port }} ssl;
+    server_name {{ grafana_domain }};
+
+    ssl_certificate {{ monitoring_proxy_tls_dir }}/ssl.crt;
+    ssl_certificate_key {{ monitoring_proxy_tls_dir }}/ssl.key;
+
+    location / {
+        proxy_pass {{ grafana_proxy_upstream }};
+        proxy_http_version 1.1;
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $grafana_connection_upgrade;
+    }
+}

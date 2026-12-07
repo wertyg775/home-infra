@@ -10,3 +10,11 @@
       tags: [docker]
     - role: monitoring
       tags: [monitoring]
+
+- name: Configure Grafana on the existing Nginx proxy
+  hosts: nginx_proxy
+  become: true
+
+  roles:
+    - role: monitoring_proxy
+      tags: [monitoring_proxy]

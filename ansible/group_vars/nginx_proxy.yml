@@ -19,6 +19,8 @@ common_firewall_rules:
 sonarr_proxy_domain: sonarr.home.arpa
 qbittorrent_proxy_domain: qbittorrent.home.arpa
 prowlarr_proxy_domain: prowlarr.home.arpa
+# HTTPS proxy domains (vaultwarden_domain, grafana_domain) live in group_vars/all/
+# because both the backend VM and the Nginx proxy read them.
 
 # ---- journald (7.8G LXC; ufw logs land in the journal) ------------------
 journald_system_max_use: 100M

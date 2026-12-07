@@ -1,0 +1,8 @@
+---
+monitoring_proxy_backend_host: monitoring
+monitoring_proxy_tls_dir: /etc/nginx/monitoring-tls
+monitoring_cert_validity: "+365d"
+monitoring_cert_renew_before: "+30d"
+monitoring_ca_key_passphrase: ""
+
+grafana_proxy_upstream: "http://{{ hostvars[monitoring_proxy_backend_host].ansible_host }}:{{ grafana_backend_port }}"
