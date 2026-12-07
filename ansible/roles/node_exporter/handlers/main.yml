@@ -1,0 +1,6 @@
+---
+- name: Restart node_exporter
+  ansible.builtin.service:
+    name: "{{ node_exporter_service }}"
+    state: restarted
+  when: not ansible_check_mode

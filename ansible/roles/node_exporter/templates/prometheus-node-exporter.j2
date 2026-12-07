@@ -1,0 +1,2 @@
+# {{ ansible_managed }}
+ARGS="--web.listen-address={{ node_exporter_listen_address }}:{{ node_exporter_port }} --collector.textfile.directory={{ node_exporter_textfile_dir }}{% for arg in node_exporter_extra_args %} {{ arg }}{% endfor %}"

@@ -9,6 +9,7 @@ table inet filter {
 		iif "lo" accept
 		ip protocol icmp accept
 		ip saddr ${HOMELAB_LAN_CIDR} tcp dport 22 accept
+		ip saddr ${MONITORING_HOST} tcp dport 9100 accept
 		iifname "tailscale0" tcp dport { 22, 53, 80, 443 } accept
 		iifname "tailscale0" udp dport 53 accept
 		counter drop

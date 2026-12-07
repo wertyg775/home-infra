@@ -1,0 +1,39 @@
+---
+- name: Check node_exporter port
+  ansible.builtin.assert:
+    that:
+      - node_exporter_port | int >= 1
+      - node_exporter_port | int <= 65535
+    fail_msg: Set a valid TCP port for node_exporter.
+
+- name: Install prometheus-node-exporter
+  ansible.builtin.apt:
+    name: "{{ node_exporter_package }}"
+    state: present
+    install_recommends: false
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Ensure the node_exporter textfile collector directory exists
+  ansible.builtin.file:
+    path: "{{ node_exporter_textfile_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Configure prometheus-node-exporter flags
+  ansible.builtin.template:
+    src: prometheus-node-exporter.j2
+    dest: /etc/default/prometheus-node-exporter
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart node_exporter
+
+- name: Ensure prometheus-node-exporter is enabled and running
+  ansible.builtin.service:
+    name: "{{ node_exporter_service }}"
+    state: started
+    enabled: true
+  when: not ansible_check_mode

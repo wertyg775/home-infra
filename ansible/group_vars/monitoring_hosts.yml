@@ -19,3 +19,13 @@ journald_max_retention: 1month
 monitoring_compose_pull: missing
 prometheus_retention_time: 30d
 prometheus_retention_size: 8GB
+
+monitoring_node_targets: >-
+  {{
+    [
+      { 'target': hostvars['monitoring'].ansible_host ~ ':9100', 'instance': 'monitoring' },
+      { 'target': hostvars['pve1'].ansible_host ~ ':9100', 'instance': 'pve1' }
+    ]
+    + ([{ 'target': hostvars['workstation'].ansible_host ~ ':9100', 'instance': 'workstation' }]
+       if (hostvars['workstation'].ansible_host | default('') | trim | length > 0) else [])
+  }}

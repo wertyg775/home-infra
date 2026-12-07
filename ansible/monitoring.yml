@@ -8,6 +8,8 @@
       tags: [common]
     - role: docker
       tags: [docker]
+    - role: node_exporter
+      tags: [node_exporter]
     - role: monitoring
       tags: [monitoring]
 
@@ -18,3 +20,21 @@
   roles:
     - role: monitoring_proxy
       tags: [monitoring_proxy]
+
+- name: Configure node_exporter on the Proxmox host
+  hosts: proxmox_hosts
+  gather_facts: false
+  become: false
+
+  roles:
+    - role: node_exporter
+      tags: [node_exporter]
+
+- name: Configure node_exporter on the workstation
+  hosts: workstation_hosts
+  gather_facts: false
+  become: true
+
+  roles:
+    - role: node_exporter
+      tags: [node_exporter]
