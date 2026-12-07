@@ -1,0 +1,20 @@
+---
+- name: Reload Prometheus
+  ansible.builtin.uri:
+    url: "http://{{ prometheus_bind_address }}:{{ prometheus_port }}/-/reload"
+    method: POST
+    status_code: 200
+  register: prometheus_reload_result
+  until: prometheus_reload_result.status == 200
+  retries: 5
+  delay: 2
+  when: not ansible_check_mode
+
+- name: Restart Grafana
+  community.docker.docker_compose_v2:
+    project_src: "{{ monitoring_stack_dir }}"
+    project_name: "{{ monitoring_project_name }}"
+    services:
+      - grafana
+    state: restarted
+  when: not ansible_check_mode

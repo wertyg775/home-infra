@@ -1,0 +1,114 @@
+---
+- name: Check monitoring network and port settings
+  ansible.builtin.assert:
+    that:
+      - grafana_domain is match('^[A-Za-z0-9][A-Za-z0-9.-]*[A-Za-z0-9]$')
+      - grafana_https_port | int >= 1
+      - grafana_https_port | int <= 65535
+      - grafana_https_port | int != 80
+      - prometheus_bind_address | default('') | trim | length > 0
+      - prometheus_port | int >= 1
+      - prometheus_port | int <= 65535
+      - grafana_bind_address | default('') | trim | length > 0
+      - grafana_port | int >= 1
+      - grafana_port | int <= 65535
+    fail_msg: Set a valid Grafana domain, bind addresses, and ports for Prometheus and Grafana.
+
+- name: Check Grafana admin credentials
+  ansible.builtin.assert:
+    that:
+      - grafana_admin_user | default('') | trim | length > 0
+      - grafana_admin_password | default('') | trim | length > 0
+      - "'\n' not in (grafana_admin_user | default(''))"
+      - "'\r' not in (grafana_admin_user | default(''))"
+      - "'\n' not in (grafana_admin_password | default(''))"
+      - "'\r' not in (grafana_admin_password | default(''))"
+    fail_msg: >-
+      Set a nonempty, single-line grafana_admin_password in Ansible Vault
+      (e.g. -e @monitoring-secrets.yml --ask-vault-pass).
+  no_log: true
+
+- name: Create monitoring stack directories
+  ansible.builtin.file:
+    path: "{{ monitoring_stack_dir }}/{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  loop:
+    - ""
+    - prometheus
+    - grafana
+    - grafana/provisioning
+    - grafana/provisioning/datasources
+    - grafana/provisioning/dashboards
+    - grafana/dashboards
+
+- name: Create persistent Prometheus data directory
+  ansible.builtin.file:
+    path: "{{ monitoring_stack_dir }}/prometheus-data"
+    state: directory
+    owner: "{{ prometheus_uid }}"
+    group: "{{ prometheus_gid }}"
+    mode: "0700"
+
+- name: Create persistent Grafana data directory
+  ansible.builtin.file:
+    path: "{{ monitoring_stack_dir }}/grafana-data"
+    state: directory
+    owner: "{{ grafana_uid }}"
+    group: "{{ grafana_gid }}"
+    mode: "0700"
+
+- name: Render Prometheus configuration
+  ansible.builtin.template:
+    src: prometheus.yml.j2
+    dest: "{{ monitoring_stack_dir }}/prometheus/prometheus.yml"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reload Prometheus
+
+- name: Render Grafana Prometheus datasource provisioning
+  ansible.builtin.template:
+    src: grafana-datasources.yml.j2
+    dest: "{{ monitoring_stack_dir }}/grafana/provisioning/datasources/prometheus.yml"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart Grafana
+
+- name: Render Grafana dashboard provider provisioning
+  ansible.builtin.template:
+    src: grafana-dashboards.yml.j2
+    dest: "{{ monitoring_stack_dir }}/grafana/provisioning/dashboards/default.yml"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart Grafana
+
+- name: Render Grafana environment file
+  ansible.builtin.template:
+    src: grafana.env.j2
+    dest: "{{ monitoring_stack_dir }}/grafana.env"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+  diff: false
+
+- name: Render the monitoring Compose file
+  ansible.builtin.template:
+    src: docker-compose.yml.j2
+    dest: "{{ monitoring_stack_dir }}/docker-compose.yml"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Ensure the monitoring stack is running
+  community.docker.docker_compose_v2:
+    project_src: "{{ monitoring_stack_dir }}"
+    project_name: "{{ monitoring_project_name }}"
+    state: present
+    pull: "{{ monitoring_compose_pull }}"
+  when: not ansible_check_mode

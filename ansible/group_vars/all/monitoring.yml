@@ -1,0 +1,15 @@
+---
+# The DNS name must point to the existing Nginx proxy, not the monitoring VM.
+grafana_domain: grafana.home.arpa
+grafana_https_port: 443
+grafana_backend_port: 3000
+
+# Root CA certificate and signing key on the Ansible control machine (from .env).
+# Client devices must trust this CA. Falls back to VAULTWARDEN_CA_* so the
+# existing homelab root CA works without duplicating .env entries.
+monitoring_ca_cert_src: >-
+  {{ (lookup('ansible.builtin.env', 'HOMELAB_CA_CERT')
+      or lookup('ansible.builtin.env', 'VAULTWARDEN_CA_CERT')) | expanduser }}
+monitoring_ca_key_src: >-
+  {{ (lookup('ansible.builtin.env', 'HOMELAB_CA_KEY')
+      or lookup('ansible.builtin.env', 'VAULTWARDEN_CA_KEY')) | expanduser }}

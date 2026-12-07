@@ -1,0 +1,21 @@
+---
+# ---- identity / runtime --------------------------------------------------
+# timezone and lan_cidr come from group_vars/all/env.yml (.env).
+docker_repo_os: debian
+docker_arch: amd64
+docker_users:
+  - "{{ admin_user }}"
+
+# ---- firewall (managed in Proxmox so Docker cannot bypass UFW) -----------
+manage_firewall: false
+
+# ---- journald (20G VM; container logs are capped separately in daemon.json)
+journald_system_max_use: 200M
+journald_max_retention: 1month
+
+# ---- monitoring stack ----------------------------------------------------
+# Store grafana_admin_password in an Ansible Vault file (monitoring-secrets.yml).
+# "missing" stops pinned images from silently re-pulling; use "always" to update.
+monitoring_compose_pull: missing
+prometheus_retention_time: 30d
+prometheus_retention_size: 8GB

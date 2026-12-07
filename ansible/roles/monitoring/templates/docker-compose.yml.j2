@@ -1,0 +1,40 @@
+# {{ ansible_managed }}
+services:
+  prometheus:
+    image: {{ prometheus_image | to_json }}
+    user: "{{ prometheus_uid }}:{{ prometheus_gid }}"
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--storage.tsdb.retention.time={{ prometheus_retention_time }}"
+      - "--storage.tsdb.retention.size={{ prometheus_retention_size }}"
+      - "--web.enable-lifecycle"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    ports:
+      - {{ (prometheus_bind_address ~ ':' ~ prometheus_port ~ ':9090/tcp') | to_json }}
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./prometheus-data:/prometheus
+    restart: unless-stopped
+
+  grafana:
+    image: {{ grafana_image | to_json }}
+    user: "{{ grafana_uid }}:{{ grafana_gid }}"
+    env_file:
+      - grafana.env
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    ports:
+      - {{ (grafana_bind_address ~ ':' ~ grafana_port ~ ':3000/tcp') | to_json }}
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - ./grafana-data:/var/lib/grafana
+    depends_on:
+      - prometheus
+    restart: unless-stopped
