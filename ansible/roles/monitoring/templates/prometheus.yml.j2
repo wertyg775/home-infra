@@ -21,3 +21,25 @@ scrape_configs:
           instance: {{ item.instance | to_json }}
 {% endfor %}
 {% endif %}
+{% if pve_exporter_enabled | bool and monitoring_pve_targets | length > 0 %}
+
+  - job_name: pve
+    scrape_interval: {{ pve_exporter_scrape_interval }}
+    metrics_path: /pve
+    params:
+      module: [default]
+      cluster: ['1']
+      node: ['1']
+    static_configs:
+{% for item in monitoring_pve_targets %}
+      - targets:
+          - {{ item.target | to_json }}
+        labels:
+          instance: {{ item.instance | to_json }}
+{% endfor %}
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - target_label: __address__
+        replacement: {{ ('pve-exporter:' ~ pve_exporter_port) | to_json }}
+{% endif %}

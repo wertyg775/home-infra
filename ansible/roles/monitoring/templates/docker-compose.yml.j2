@@ -38,3 +38,15 @@ services:
     depends_on:
       - prometheus
     restart: unless-stopped
+{% if pve_exporter_enabled | bool %}
+
+  pve-exporter:
+    image: {{ pve_exporter_image | to_json }}
+    env_file:
+      - pve-exporter.env
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    restart: unless-stopped
+{% endif %}

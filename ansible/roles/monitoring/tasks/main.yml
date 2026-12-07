@@ -28,6 +28,27 @@
       (e.g. -e @monitoring-secrets.yml --ask-vault-pass).
   no_log: true
 
+- name: Check Proxmox VE exporter credentials
+  ansible.builtin.assert:
+    that:
+      - pve_exporter_port | int >= 1
+      - pve_exporter_port | int <= 65535
+      - pve_exporter_user | default('') | trim | length > 0
+      - pve_exporter_token_name | default('') | trim | length > 0
+      - pve_exporter_token_value | default('') | trim | length > 0
+      - "'\n' not in (pve_exporter_user | default(''))"
+      - "'\r' not in (pve_exporter_user | default(''))"
+      - "'\n' not in (pve_exporter_token_name | default(''))"
+      - "'\r' not in (pve_exporter_token_name | default(''))"
+      - "'\n' not in (pve_exporter_token_value | default(''))"
+      - "'\r' not in (pve_exporter_token_value | default(''))"
+      - monitoring_pve_targets | length > 0
+    fail_msg: >-
+      Set pve_exporter_token_value in Ansible Vault (monitoring-secrets.yml)
+      and configure monitoring_pve_targets when pve_exporter_enabled is true.
+  when: pve_exporter_enabled | bool
+  no_log: true
+
 - name: Create monitoring stack directories
   ansible.builtin.file:
     path: "{{ monitoring_stack_dir }}/{{ item }}"
@@ -94,6 +115,17 @@
     owner: root
     group: root
     mode: "0600"
+  no_log: true
+  diff: false
+
+- name: Render Proxmox VE exporter environment file
+  ansible.builtin.template:
+    src: pve-exporter.env.j2
+    dest: "{{ monitoring_stack_dir }}/pve-exporter.env"
+    owner: root
+    group: root
+    mode: "0600"
+  when: pve_exporter_enabled | bool
   no_log: true
   diff: false
 

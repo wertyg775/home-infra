@@ -29,3 +29,9 @@ monitoring_node_targets: >-
     + ([{ 'target': hostvars['workstation'].ansible_host ~ ':9100', 'instance': 'workstation' }]
        if (hostvars['workstation'].ansible_host | default('') | trim | length > 0) else [])
   }}
+
+# Store pve_exporter_token_value in Ansible Vault (monitoring-secrets.yml).
+pve_exporter_enabled: true
+monitoring_pve_targets:
+  - target: "{{ hostvars['pve1'].ansible_host }}"
+    instance: pve1

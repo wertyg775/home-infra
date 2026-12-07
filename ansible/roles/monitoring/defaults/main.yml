@@ -34,3 +34,17 @@ grafana_root_url: >-
 grafana_admin_user: admin
 grafana_admin_password: ""
 grafana_allow_sign_up: false
+
+# ---- Proxmox VE Exporter -------------------------------------------------
+pve_exporter_enabled: false
+pve_exporter_image: prompve/prometheus-pve-exporter:3.8.1
+pve_exporter_port: 9221
+pve_exporter_user: prometheus@pve
+pve_exporter_token_name: pve-exporter
+pve_exporter_token_value: ""
+pve_exporter_verify_ssl: false
+pve_exporter_scrape_interval: 30s
+
+# Proxmox nodes queried via the PVE API.
+# Each entry: { target: "192.168.1.67", instance: "pve1" }
+monitoring_pve_targets: []
