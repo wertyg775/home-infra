@@ -1,0 +1,13 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Export AMD GPU sysfs metrics for Prometheus node_exporter
+After=local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 {{ amd_gpu_metrics_script_path }} --output {{ amd_gpu_metrics_output_file }}
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths={{ amd_gpu_metrics_textfile_dir }}

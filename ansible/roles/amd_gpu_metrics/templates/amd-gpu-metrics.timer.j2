@@ -1,0 +1,12 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Run AMD GPU sysfs metrics collector every {{ amd_gpu_metrics_interval_sec }}s
+
+[Timer]
+OnBootSec=10s
+OnUnitActiveSec={{ amd_gpu_metrics_interval_sec }}s
+AccuracySec=1s
+Unit=amd-gpu-metrics.service
+
+[Install]
+WantedBy=timers.target

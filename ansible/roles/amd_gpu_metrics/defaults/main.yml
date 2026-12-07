@@ -1,0 +1,5 @@
+---
+amd_gpu_metrics_script_path: /usr/local/bin/amd-gpu-metrics
+amd_gpu_metrics_textfile_dir: "{{ node_exporter_textfile_dir | default('/var/lib/prometheus/node-exporter') }}"
+amd_gpu_metrics_output_file: "{{ amd_gpu_metrics_textfile_dir }}/amd_gpu.prom"
+amd_gpu_metrics_interval_sec: 15

@@ -1,0 +1,59 @@
+---
+- name: Check AMD GPU metrics interval
+  ansible.builtin.assert:
+    that:
+      - amd_gpu_metrics_interval_sec | int >= 1
+    fail_msg: amd_gpu_metrics_interval_sec must be at least 1 second.
+
+- name: Ensure the node_exporter textfile collector directory exists
+  ansible.builtin.file:
+    path: "{{ amd_gpu_metrics_textfile_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Install the AMD GPU sysfs metrics collector script
+  ansible.builtin.copy:
+    src: amd-gpu-metrics.py
+    dest: "{{ amd_gpu_metrics_script_path }}"
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Install the AMD GPU metrics systemd service
+  ansible.builtin.template:
+    src: amd-gpu-metrics.service.j2
+    dest: /etc/systemd/system/amd-gpu-metrics.service
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reload systemd
+
+- name: Install the AMD GPU metrics systemd timer
+  ansible.builtin.template:
+    src: amd-gpu-metrics.timer.j2
+    dest: /etc/systemd/system/amd-gpu-metrics.timer
+    owner: root
+    group: root
+    mode: "0644"
+  notify:
+    - Reload systemd
+    - Restart AMD GPU metrics timer
+
+- name: Apply systemd unit changes before starting the timer
+  ansible.builtin.meta: flush_handlers
+
+- name: Enable and start the AMD GPU metrics timer
+  ansible.builtin.systemd_service:
+    name: amd-gpu-metrics.timer
+    enabled: true
+    state: started
+  when: not ansible_check_mode
+
+- name: Run an initial AMD GPU metrics collection
+  ansible.builtin.systemd_service:
+    name: amd-gpu-metrics.service
+    state: started
+  changed_when: false
+  when: not ansible_check_mode
