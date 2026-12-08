@@ -34,6 +34,9 @@ grafana_root_url: >-
 grafana_admin_user: admin
 grafana_admin_password: ""
 grafana_allow_sign_up: false
+grafana_dashboards:
+  - homelab-hosts.json
+  - workstation-amd-gpus.json
 
 # ---- Proxmox VE Exporter -------------------------------------------------
 pve_exporter_enabled: false

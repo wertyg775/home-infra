@@ -108,6 +108,16 @@
     mode: "0644"
   notify: Restart Grafana
 
+- name: Provision Grafana dashboards
+  ansible.builtin.copy:
+    src: "dashboards/{{ item }}"
+    dest: "{{ monitoring_stack_dir }}/grafana/dashboards/{{ item }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop: "{{ grafana_dashboards + (['proxmox-ve.json'] if (pve_exporter_enabled | bool) else []) }}"
+  notify: Restart Grafana
+
 - name: Render Grafana environment file
   ansible.builtin.template:
     src: grafana.env.j2
