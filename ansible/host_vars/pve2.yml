@@ -1,0 +1,3 @@
+---
+proxmox_template_vmid: 9102
+proxmox_firewall_guests: []

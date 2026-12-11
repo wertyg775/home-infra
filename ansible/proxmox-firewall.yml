@@ -56,6 +56,7 @@
     - name: Enable datacenter enforcement with host input and output allowed
       ansible.builtin.command: >-
         pvesh set /cluster/firewall/options --policy_in ACCEPT --policy_out ACCEPT --enable 1
+      run_once: true
       when:
         - proxmox_firewall_enable_datacenter | bool
         - not (datacenter_firewall_enabled | bool)
