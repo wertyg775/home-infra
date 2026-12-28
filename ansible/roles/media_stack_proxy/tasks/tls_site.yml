@@ -1,0 +1,94 @@
+---
+- name: "Create the TLS directory for {{ media_stack_site.name }}"
+  ansible.builtin.file:
+    path: "{{ media_stack_proxy_tls_dir }}/{{ media_stack_site.name }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+
+- name: "Generate the proxy private key for {{ media_stack_site.name }}"
+  community.crypto.openssl_privatekey:
+    path: "{{ media_stack_proxy_tls_dir }}/{{ media_stack_site.name }}/ssl.key"
+    type: RSA
+    size: 3072
+    regenerate: never
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+  diff: false
+
+- name: "Create a certificate signing request for {{ media_stack_site.name }}"
+  community.crypto.openssl_csr_pipe:
+    privatekey_path: "{{ media_stack_proxy_tls_dir }}/{{ media_stack_site.name }}/ssl.key"
+    common_name: "{{ media_stack_site.domain }}"
+    subject_alt_name:
+      - "DNS:{{ media_stack_site.domain }}"
+    basic_constraints:
+      - "CA:FALSE"
+    basic_constraints_critical: true
+    key_usage:
+      - digitalSignature
+      - keyEncipherment
+    key_usage_critical: true
+    extended_key_usage:
+      - serverAuth
+  register: media_stack_csr
+  changed_when: false
+
+- name: "Check for an existing certificate for {{ media_stack_site.name }}"
+  ansible.builtin.stat:
+    path: "{{ media_stack_proxy_tls_dir }}/{{ media_stack_site.name }}/ssl.crt"
+  register: media_stack_existing_cert
+
+- name: "Read the existing certificate for {{ media_stack_site.name }}"
+  ansible.builtin.slurp:
+    src: "{{ media_stack_proxy_tls_dir }}/{{ media_stack_site.name }}/ssl.crt"
+  register: media_stack_cert_content
+  when: media_stack_existing_cert.stat.exists
+
+- name: "Check whether the existing certificate for {{ media_stack_site.name }} needs renewal"
+  community.crypto.x509_certificate_info:
+    path: "{{ media_stack_proxy_tls_dir }}/{{ media_stack_site.name }}/ssl.crt"
+    valid_at:
+      renewal: "{{ media_stack_cert_renew_before }}"
+  register: media_stack_cert_info
+  when: media_stack_existing_cert.stat.exists
+
+- name: "Sign the certificate for {{ media_stack_site.name }} on the control machine"
+  community.crypto.x509_certificate_pipe:
+    provider: ownca
+    csr_content: "{{ media_stack_csr.csr }}"
+    content: >-
+      {{ (media_stack_cert_content.content | b64decode)
+         if media_stack_existing_cert.stat.exists else omit }}
+    ownca_path: "{{ media_stack_ca_cert_src }}"
+    ownca_privatekey_path: "{{ media_stack_ca_key_src }}"
+    ownca_privatekey_passphrase: "{{ media_stack_ca_key_passphrase | default(omit, true) }}"
+    ownca_not_before: "-5m"
+    ownca_not_after: "{{ media_stack_cert_validity }}"
+    force: >-
+      {{ media_stack_existing_cert.stat.exists and
+         not media_stack_cert_info.valid_at.renewal }}
+  delegate_to: localhost
+  become: false
+  register: media_stack_signed_cert
+  no_log: "{{ media_stack_ca_key_passphrase | length > 0 }}"
+  diff: false
+
+- name: "Check CA validity for newly signed {{ media_stack_site.name }} certificate"
+  ansible.builtin.assert:
+    that:
+      - media_stack_ca_info.valid_at.certificate_expiry
+    fail_msg: "The root CA expires before the requested {{ media_stack_site.name }} certificate."
+  when: media_stack_signed_cert.changed
+
+- name: "Install the signed certificate for {{ media_stack_site.name }}"
+  ansible.builtin.copy:
+    content: "{{ media_stack_signed_cert.certificate }}"
+    dest: "{{ media_stack_proxy_tls_dir }}/{{ media_stack_site.name }}/ssl.crt"
+    owner: root
+    group: root
+    mode: "0600"
+  notify: Apply Nginx configuration

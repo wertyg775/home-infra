@@ -7,14 +7,23 @@ map $http_upgrade ${{ item.name }}_connection_upgrade {
 server {
     listen 80;
     server_name {{ item.domain }};
+    return 301 https://$host{% if media_stack_proxy_https_port | int != 443 %}:{{ media_stack_proxy_https_port }}{% endif %}$request_uri;
+}
+
+server {
+    listen {{ media_stack_proxy_https_port }} ssl;
+    server_name {{ item.domain }};
+
+    ssl_certificate {{ media_stack_proxy_tls_dir }}/{{ item.name }}/ssl.crt;
+    ssl_certificate_key {{ media_stack_proxy_tls_dir }}/{{ item.name }}/ssl.key;
 
     location / {
         proxy_pass {{ item.upstream }};
         proxy_http_version 1.1;
-        proxy_set_header Host $host;
+        proxy_set_header Host $http_host;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $remote_addr;
-        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-Proto https;
         proxy_set_header Upgrade $http_upgrade;
         proxy_set_header Connection ${{ item.name }}_connection_upgrade;
     }

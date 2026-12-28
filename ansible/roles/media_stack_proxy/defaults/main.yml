@@ -1,5 +1,20 @@
 ---
 media_stack_proxy_backend_host: containers
+media_stack_proxy_https_port: 443
+media_stack_proxy_tls_dir: /etc/nginx/media-stack-tls
+media_stack_cert_validity: "+365d"
+media_stack_cert_renew_before: "+30d"
+media_stack_ca_key_passphrase: ""
+
+# Root CA certificate and signing key on the Ansible control machine (from .env).
+# Client devices must trust this CA. Falls back to VAULTWARDEN_CA_* so the
+# existing homelab root CA works without duplicating .env entries.
+media_stack_ca_cert_src: >-
+  {{ (lookup('ansible.builtin.env', 'HOMELAB_CA_CERT')
+      or lookup('ansible.builtin.env', 'VAULTWARDEN_CA_CERT')) | expanduser }}
+media_stack_ca_key_src: >-
+  {{ (lookup('ansible.builtin.env', 'HOMELAB_CA_KEY')
+      or lookup('ansible.builtin.env', 'VAULTWARDEN_CA_KEY')) | expanduser }}
 
 sonarr_proxy_upstream: "http://{{ hostvars[media_stack_proxy_backend_host].ansible_host }}:{{ hostvars[media_stack_proxy_backend_host].sonarr_port }}"
 qbittorrent_proxy_upstream: "http://{{ hostvars[media_stack_proxy_backend_host].ansible_host }}:{{ hostvars[media_stack_proxy_backend_host].qbittorrent_port }}"
