@@ -11,25 +11,28 @@ An attempt to learn infra as I start to fall in love with computers
 ### Hardware
 
 - Ubuntu GPU Workstation
+
   - CPU: `AMD Ryzen 7 5800x 8 cores 16 threads`
-  - GPU: `Radeon VII & MI50: 32GB VRAM`
+  - GPU 1: `Radeon VII: 16GB VRAM`
+  - GPU 2: `MI50: 16GB VRAM`
   - RAM: `64GB DDR4`
   - SSD: `1TB`
-
 - Xeon PC
+
   - CPU: `Intel Xeon E5-2670 8 cores 16 threads`
   - GPU: `GT 1030 2GB VRAM`
   - RAM: `16GB DDR3`
-
 - Thinkpad X1 Carbon Gen 7
+
   - CPU: `Intel i5-8365u 4 cores 8 threads`
   - RAM: `16GB DDR4`
-
 - Tp-link LS108G
+
   - Ports: `8`
   - Speed: `1000Mbps`
 
 ### Versions
+
 - Proxmox 9.x
 - debian 13
 
@@ -41,3 +44,18 @@ An attempt to learn infra as I start to fall in love with computers
 - Nginx
 - Prometheus
 - Grafana
+
+## Domain
+
+The services are hosted on a private home.arpa subdomain.
+
+URLs used:
+
+- arr stack
+  - sonarr.home.arpa
+  - prowlarr.home.arpa
+  - qbittorrent.home.arpa
+- Vaulwarden
+  - vault.home.arpa
+- Grafana
+  - grafana.home.arpa
