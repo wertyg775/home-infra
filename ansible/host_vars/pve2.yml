@@ -1,3 +1,11 @@
 ---
 proxmox_template_vmid: 9102
-proxmox_firewall_guests: []
+
+proxmox_firewall_guests:
+  - vmid: 106
+    name: nextcloud
+    rules:
+      - { name: SSH, proto: tcp, port: 22, source: "{{ proxmox_firewall_admin_network }}" }
+      - { name: Nextcloud, proto: tcp, port: "{{ nextcloud_backend_port }}", source: "{{ proxmox_firewall_proxy_ip }}" }
+      - { name: Node Exporter, proto: tcp, port: 9100, source: "{{ hostvars['monitoring'].ansible_host }}" }
+    

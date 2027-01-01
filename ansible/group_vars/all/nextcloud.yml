@@ -1,0 +1,11 @@
+---
+nextcloud_domain: cloud.home.arpa
+nextcloud_https_port: 443
+nextcloud_backend_port: 8080
+
+nextcloud_ca_cert_src: >-
+  {{ (lookup('ansible.builtin.env', 'HOMELAB_CA_CERT')
+      or lookup('ansible.builtin.env', 'VAULTWARDEN_CA_CERT')) | expanduser }}
+nextcloud_ca_key_src: >-
+  {{ (lookup('ansible.builtin.env', 'HOMELAB_CA_KEY')
+      or lookup('ansible.builtin.env', 'VAULTWARDEN_CA_KEY')) | expanduser }}

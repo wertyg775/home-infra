@@ -1,0 +1,9 @@
+---
+docker_repo_os: debian  # Change to ubuntu if the VM runs Ubuntu.
+docker_arch: amd64
+docker_users: []
+
+manage_firewall: false
+
+journald_system_max_use: 200M
+journald_max_retention: 1month
