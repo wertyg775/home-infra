@@ -47,4 +47,13 @@ else
 fi
 export TF_VAR_monitoring_ssh_public_key_path="${MONITORING_SSH_KEY:+${MONITORING_SSH_KEY}.pub}"
 
+export TF_VAR_nextcloud_proxmox_node="${NEXTCLOUD_PROXMOX_NODE:-pve2}"
+export TF_VAR_nextcloud_ip="${NEXTCLOUD_HOST:-}"
+if [[ -n "${NEXTCLOUD_MAC:-}" ]]; then
+  export TF_VAR_nextcloud_mac_address="${NEXTCLOUD_MAC}"
+else
+  unset TF_VAR_nextcloud_mac_address
+fi
+export TF_VAR_nextcloud_ssh_public_key_path="${NEXTCLOUD_SSH_KEY:+${NEXTCLOUD_SSH_KEY}.pub}"
+
 unset _homelab_root _homelab_env
