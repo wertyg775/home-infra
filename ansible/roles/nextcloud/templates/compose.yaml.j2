@@ -1,0 +1,90 @@
+# {{ ansible_managed }}
+services:
+  db:
+    image: "${MARIADB_IMAGE}"
+    restart: unless-stopped
+    command:
+      - --transaction-isolation=READ-COMMITTED
+      - --binlog-format=ROW
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_bin
+    environment:
+      MARIADB_DATABASE: "${DB_NAME}"
+      MARIADB_USER: "${DB_USER}"
+      MARIADB_PASSWORD: "${DB_PASSWORD}"
+      MARIADB_ROOT_PASSWORD: "${DB_ROOT_PASSWORD}"
+      MARIADB_AUTO_UPGRADE: "1"
+    volumes:
+      - {{ nextcloud_container_dir }}/mariadb:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    networks:
+      - backend
+
+  redis:
+    image: "${REDIS_IMAGE}"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    networks:
+      - backend
+
+  app:
+    image: "${NEXTCLOUD_IMAGE}"
+    restart: unless-stopped
+    ports:
+      - "{{ nextcloud_backend_bind_address }}:{{ nextcloud_backend_port }}:80"
+    environment:
+      MYSQL_HOST: db
+      MYSQL_DATABASE: "${DB_NAME}"
+      MYSQL_USER: "${DB_USER}"
+      MYSQL_PASSWORD: "${DB_PASSWORD}"
+      REDIS_HOST: redis
+      APACHE_DISABLE_REWRITE_IP: "1"
+      TRUSTED_PROXIES: "{{ nextcloud_trusted_proxies | join(' ') }}"
+      OVERWRITEPROTOCOL: https
+      OVERWRITEHOST: "{{ nextcloud_domain }}"
+      OVERWRITECLIURL: "https://{{ nextcloud_domain }}"
+      PHP_MEMORY_LIMIT: "{{ nextcloud_php_memory_limit }}"
+      PHP_UPLOAD_LIMIT: "{{ nextcloud_php_upload_limit }}"
+      APACHE_BODY_LIMIT: "{{ nextcloud_apache_body_limit }}"
+    volumes:
+      - {{ nextcloud_container_dir }}/html:/var/www/html
+      - {{ nextcloud_data_dir }}:/var/www/html/data
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - backend
+
+  cron:
+    image: "${NEXTCLOUD_IMAGE}"
+    restart: unless-stopped
+    entrypoint: /cron.sh
+    volumes:
+      - {{ nextcloud_container_dir }}/html:/var/www/html
+      - {{ nextcloud_data_dir }}:/var/www/html/data
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - backend
+
+networks:
+  backend:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: {{ nextcloud_docker_subnet }}
+          gateway: {{ nextcloud_docker_gateway }}

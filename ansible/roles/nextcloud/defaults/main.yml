@@ -1,0 +1,30 @@
+---
+nextcloud_stack_dir: /opt/nextcloud
+nextcloud_project_name: nextcloud
+nextcloud_container_dir: /srv/nextcloud-container
+nextcloud_data_dir: /srv/nextcloud-data
+
+nextcloud_image: nextcloud:34.0.3-apache
+nextcloud_mariadb_image: mariadb:11.8
+nextcloud_redis_image: redis:8.2.9-alpine
+nextcloud_compose_pull: missing
+nextcloud_start_stack: true
+
+nextcloud_db_name: nextcloud
+nextcloud_db_user: nextcloud
+nextcloud_db_password: ""
+nextcloud_db_root_password: ""
+
+nextcloud_backend_bind_address: "{{ ansible_host }}"
+nextcloud_docker_subnet: 172.30.0.0/24
+nextcloud_docker_gateway: 172.30.0.1
+nextcloud_trusted_proxies:
+  - "{{ nextcloud_docker_gateway }}"
+  - "{{ hostvars['proxy'].ansible_host }}"
+
+nextcloud_php_memory_limit: 512M
+nextcloud_php_upload_limit: 10G
+nextcloud_apache_body_limit: "10737418240"
+
+nextcloud_www_uid: 33
+nextcloud_www_gid: 33

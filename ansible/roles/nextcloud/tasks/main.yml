@@ -1,0 +1,84 @@
+---
+- name: Check Nextcloud settings
+  ansible.builtin.assert:
+    that:
+      - nextcloud_domain is match('^[A-Za-z0-9][A-Za-z0-9.-]*[A-Za-z0-9]$')
+      - nextcloud_backend_bind_address | trim | length > 0
+      - nextcloud_backend_port | int >= 1
+      - nextcloud_backend_port | int <= 65535
+      - nextcloud_https_port | int >= 1
+      - nextcloud_https_port | int <= 65535
+      - nextcloud_db_name | trim | length > 0
+      - nextcloud_db_user | trim | length > 0
+      - nextcloud_db_password | trim | length > 0
+      - nextcloud_db_root_password | trim | length > 0
+    fail_msg: >-
+      Set valid Nextcloud domain, ports, and database credentials
+      (pass -e @nextcloud-secrets.yml --ask-vault-pass).
+  no_log: true
+
+- name: Reject multiline environment values
+  ansible.builtin.assert:
+    that:
+      - "'\n' not in item"
+      - "'\r' not in item"
+    fail_msg: Nextcloud environment values must not contain newlines.
+  loop:
+    - "{{ nextcloud_domain }}"
+    - "{{ nextcloud_db_name }}"
+    - "{{ nextcloud_db_user }}"
+    - "{{ nextcloud_db_password }}"
+    - "{{ nextcloud_db_root_password }}"
+  no_log: true
+
+- name: Create Nextcloud stack and container directories
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: "{{ item.owner }}"
+    group: "{{ item.group }}"
+    mode: "{{ item.mode }}"
+  loop:
+    - { path: "{{ nextcloud_stack_dir }}", owner: root, group: root, mode: "0700" }
+    - { path: "{{ nextcloud_container_dir }}", owner: root, group: root, mode: "0755" }
+    - { path: "{{ nextcloud_container_dir }}/mariadb", owner: root, group: root, mode: "0750" }
+    - { path: "{{ nextcloud_container_dir }}/html", owner: "{{ nextcloud_www_uid }}", group: "{{ nextcloud_www_gid }}", mode: "0755" }
+    - { path: "{{ nextcloud_container_dir }}/html/config", owner: "{{ nextcloud_www_uid }}", group: "{{ nextcloud_www_gid }}", mode: "0750" }
+    - { path: "{{ nextcloud_data_dir }}", owner: "{{ nextcloud_www_uid }}", group: "{{ nextcloud_www_gid }}", mode: "0770" }
+
+- name: Render Nextcloud .env file
+  ansible.builtin.template:
+    src: env.j2
+    dest: "{{ nextcloud_stack_dir }}/.env"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+  diff: false
+
+- name: Render Nextcloud Compose file
+  ansible.builtin.template:
+    src: compose.yaml.j2
+    dest: "{{ nextcloud_stack_dir }}/compose.yaml"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Render Nextcloud container config override
+  ansible.builtin.template:
+    src: zz-container.config.php.j2
+    dest: "{{ nextcloud_container_dir }}/html/config/zz-container.config.php"
+    owner: "{{ nextcloud_www_uid }}"
+    group: "{{ nextcloud_www_gid }}"
+    mode: "0640"
+
+- name: Ensure Nextcloud stack is running
+  community.docker.docker_compose_v2:
+    project_src: "{{ nextcloud_stack_dir }}"
+    project_name: "{{ nextcloud_project_name }}"
+    state: present
+    pull: "{{ nextcloud_compose_pull }}"
+  no_log: true
+  when:
+    - nextcloud_start_stack | bool
+    - not ansible_check_mode

@@ -1,0 +1,22 @@
+---
+- name: Configure the Nextcloud VM
+  hosts: nextcloud_hosts
+  become: true
+
+  roles:
+    - role: common
+      tags: [common]
+    - role: docker
+      tags: [docker]
+    - role: node_exporter
+      tags: [node_exporter]
+    - role: nextcloud
+      tags: [nextcloud]
+
+- name: Configure Nextcloud on the existing Nginx proxy
+  hosts: nginx_proxy
+  become: true
+
+  roles:
+    - role: nextcloud_proxy
+      tags: [nextcloud_proxy]
