@@ -28,6 +28,8 @@ monitoring_node_targets: >-
     ]
     + ([{ 'target': hostvars['pve2'].ansible_host ~ ':9100', 'instance': 'pve2' }]
       if (hostvars['pve2'].ansible_host | default('') | trim | length > 0) else [])
+    + ([{ 'target': hostvars['nextcloud'].ansible_host ~ ':9100', 'instance': 'nextcloud' }]
+      if (hostvars['nextcloud'].ansible_host | default('') | trim | length > 0) else [])
     + ([{ 'target': hostvars['workstation'].ansible_host ~ ':9100', 'instance': 'workstation' }]
        if (hostvars['workstation'].ansible_host | default('') | trim | length > 0) else [])
   }}
