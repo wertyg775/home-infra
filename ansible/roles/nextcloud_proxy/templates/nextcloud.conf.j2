@@ -7,9 +7,8 @@ server {
 }
 
 server {
-    listen {{ nextcloud_https_port }} ssl;
-    listen [::]:{{ nextcloud_https_port }} ssl;
-    http2 on;
+    listen {{ nextcloud_https_port }} ssl http2;
+    listen [::]:{{ nextcloud_https_port }} ssl http2;
 
     server_name {{ nextcloud_domain }};
 
