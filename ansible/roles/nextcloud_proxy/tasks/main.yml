@@ -1,0 +1,51 @@
+---
+- name: Check Nextcloud proxy settings
+  ansible.builtin.assert:
+    that:
+      - nextcloud_domain is match('^[A-Za-z0-9][A-Za-z0-9.-]*[A-Za-z0-9]$')
+      - nextcloud_ca_cert_src | default('') | trim | length > 0
+      - nextcloud_ca_key_src | default('') | trim | length > 0
+      - nextcloud_https_port | int >= 1
+      - nextcloud_https_port | int <= 65535
+      - nextcloud_https_port | int != 80
+      - nextcloud_backend_port | int >= 1
+      - nextcloud_backend_port | int <= 65535
+      - nextcloud_proxy_backend_host in hostvars
+      - hostvars[nextcloud_proxy_backend_host].ansible_host | default('') | trim | length > 0
+    fail_msg: Set a valid Nextcloud domain, CA paths, ports, and Nextcloud backend host.
+
+- name: Ensure certificate tooling is installed
+  ansible.builtin.apt:
+    name:
+      - python3-cryptography
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Create the Nextcloud TLS directory
+  ansible.builtin.file:
+    path: "{{ nextcloud_proxy_tls_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+
+- name: Configure the Nextcloud proxy certificate
+  ansible.builtin.include_tasks: tls.yml
+  when: not ansible_check_mode
+
+- name: Configure the Nextcloud Nginx site
+  ansible.builtin.template:
+    src: nextcloud.conf.j2
+    dest: /etc/nginx/sites-available/nextcloud
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Apply Nginx configuration
+
+- name: Enable the Nextcloud Nginx site
+  ansible.builtin.file:
+    src: /etc/nginx/sites-available/nextcloud
+    dest: /etc/nginx/sites-enabled/nextcloud
+    state: link
+  notify: Apply Nginx configuration

@@ -1,0 +1,8 @@
+---
+nextcloud_proxy_backend_host: nextcloud
+nextcloud_proxy_tls_dir: /etc/nginx/nextcloud-tls
+nextcloud_cert_validity: "+365d"
+nextcloud_cert_renew_before: "+30d"
+nextcloud_ca_key_passphrase: ""
+
+nextcloud_proxy_upstream: "http://{{ hostvars[nextcloud_proxy_backend_host].ansible_host }}:{{ nextcloud_backend_port }}"
