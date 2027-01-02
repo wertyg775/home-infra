@@ -28,3 +28,5 @@ nextcloud_apache_body_limit: "10737418240"
 
 nextcloud_www_uid: 33
 nextcloud_www_gid: 33
+nextcloud_mariadb_uid: 999
+nextcloud_mariadb_gid: 999

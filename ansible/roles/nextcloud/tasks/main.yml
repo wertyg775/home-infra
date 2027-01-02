@@ -41,7 +41,7 @@
   loop:
     - { path: "{{ nextcloud_stack_dir }}", owner: root, group: root, mode: "0700" }
     - { path: "{{ nextcloud_container_dir }}", owner: root, group: root, mode: "0755" }
-    - { path: "{{ nextcloud_container_dir }}/mariadb", owner: root, group: root, mode: "0750" }
+    - { path: "{{ nextcloud_container_dir }}/mariadb", owner: "{{ nextcloud_mariadb_uid }}", group: "{{ nextcloud_mariadb_gid }}", mode: "0750" }
     - { path: "{{ nextcloud_container_dir }}/html", owner: "{{ nextcloud_www_uid }}", group: "{{ nextcloud_www_gid }}", mode: "0755" }
     - { path: "{{ nextcloud_container_dir }}/html/config", owner: "{{ nextcloud_www_uid }}", group: "{{ nextcloud_www_gid }}", mode: "0750" }
     - { path: "{{ nextcloud_data_dir }}", owner: "{{ nextcloud_www_uid }}", group: "{{ nextcloud_www_gid }}", mode: "0770" }
